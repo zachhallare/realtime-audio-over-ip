@@ -70,17 +70,17 @@ Open **two terminals**. Start the callee first, then the caller:
 
 **Terminal 1 — Callee (listener):**
 ```bash
-python src/client.py --mode callee \
-    --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 \
-    --peer-ip 127.0.0.1 --peer-port 5060 \
+python src/client.py --mode callee 
+    --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 
+    --peer-ip 127.0.0.1 --peer-port 5060 
     --codec PCMU
 ```
 
 **Terminal 2 — Caller (initiator):**
 ```bash
-python src/client.py --mode caller \
-    --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 \
-    --peer-ip 127.0.0.1 --peer-port 5061 \
+python src/client.py --mode caller 
+    --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 
+    --peer-ip 127.0.0.1 --peer-port 5061 
     --wav path/to/audio.wav --codec PCMU
 ```
 
