@@ -47,12 +47,14 @@ Keep both terminals visible side by side so you can watch the logs.
 
 > **What happens:** The caller reads a `.wav` file and streams it to the callee. The callee's speakers play the audio. The call ends automatically when the file finishes.
 
+> **Default codec:** L16 (44.1kHz, 16-bit PCM, CD quality). This gives the highest quality audio playback for WAV files. You do not need to specify `--codec` because L16 is the default.
+
 ### Step 1: Start the Callee (Terminal 1)
 
 Paste this and press Enter:
 
 ```bash
-python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --codec PCMU
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060
 ```
 
 **What you should see:**
@@ -61,7 +63,7 @@ python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-po
 [MAIN] Starting VoIP client in CALLEE mode
 [MAIN] Local:  127.0.0.1:5061 (RTP: 5006, RTCP: 5007)
 [MAIN] Peer:   127.0.0.1:5060
-[MAIN] Codec:  PCMU (8000 Hz)
+[MAIN] Codec:  L16 (44100 Hz)
 [NET]  Sockets bound — SIP:5061 RTP:5006 RTCP:5007
 
 [SIP] ═══ Phase A: Waiting for Call (Callee) ═══
@@ -72,10 +74,10 @@ It is now waiting. **Don't close this terminal.** Move to Terminal 2.
 
 ### Step 2: Start the Caller (Terminal 2)
 
-Replace `test.wav` with the actual path to any `.wav` file on your machine:
+Replace `audio_files/audio.wav` with the actual path to any `.wav` file on your machine:
 
 ```bash
-python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --wav test.wav --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --wav audio_files/audio.wav
 ```
 
 ### Step 3: Watch it work
@@ -94,7 +96,7 @@ As soon as Terminal 2 runs, both terminals will show:
 
 ---
 
-## Tutorial 2 — Microphone Input (Half-Duplex)
+## Tutorial 2 — Microphone Input (Half-Duplex) — Bonus Feature
 
 > **What happens:** The caller captures audio from your microphone and streams it to the callee. The callee plays it through speakers. Audio flows **one way only** — caller speaks, callee listens. This is "half-duplex."
 
@@ -103,7 +105,7 @@ As soon as Terminal 2 runs, both terminals will show:
 Same as before — no `--mic` flag needed on the callee:
 
 ```bash
-python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --codec PCMU
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060
 ```
 
 Wait until you see `Listening for INVITE...`.
@@ -113,7 +115,7 @@ Wait until you see `Listening for INVITE...`.
 Notice: `--mic` replaces `--wav`:
 
 ```bash
-python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic
 ```
 
 ### Step 3: Speak
@@ -129,7 +131,7 @@ Press **Ctrl+C** in either terminal. Both sides will exchange `BYE` / `200 OK` a
 
 ---
 
-## Tutorial 3 — Full-Duplex (Both Sides Talk and Listen)
+## Tutorial 3 — Full-Duplex (Both Sides Talk and Listen) — Bonus Feature
 
 > **What happens:** Both sides capture microphone audio **and** play received audio simultaneously. Each person can talk and hear the other — like a real phone call.
 
@@ -138,7 +140,7 @@ Press **Ctrl+C** in either terminal. Both sides will exchange `BYE` / `200 OK` a
 **This is different from before** — the callee now also has `--mic --full-duplex`:
 
 ```bash
-python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --mic --full-duplex --codec PCMU
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --mic --full-duplex
 ```
 
 Wait for `Listening for INVITE...`.
@@ -146,7 +148,7 @@ Wait for `Listening for INVITE...`.
 ### Step 2: Start the Caller with Mic + Full-Duplex (Terminal 2)
 
 ```bash
-python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic --full-duplex --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic --full-duplex
 ```
 
 ### Step 3: Talk
@@ -161,20 +163,20 @@ Press **Ctrl+C** in either terminal.
 
 ---
 
-## Tutorial 4 — Using the L16 Codec (Higher Quality Audio)
+## Using the PCMU Codec (Telephone Quality)
 
-> By default we've been using `PCMU` (G.711 µ-law, 8kHz, telephone quality). You can switch to `L16` (16-bit PCM, 44.1kHz, CD quality) for any of the modes above.
+> By default the app uses `L16` (16-bit PCM, 44.1kHz, CD quality). You can switch to `PCMU` (G.711 µ-law, 8kHz, telephone quality) for any of the modes above.
 
-**The only change:** Replace `--codec PCMU` with `--codec L16` on **both** terminals. They must match.
+**The only change:** Add `--codec PCMU` on **both** terminals. They must match.
 
-Example (WAV file with L16):
+Example (WAV file with PCMU):
 
 ```bash
 # Terminal 1
-python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --codec L16
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --codec PCMU
 
 # Terminal 2
-python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --wav test.wav --codec L16
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --wav audio_files/audio.wav --codec PCMU
 ```
 
 ---
@@ -184,8 +186,18 @@ python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-po
 | Flags on the Caller | Flags on the Callee | Mode |
 |---|---|---|
 | `--wav file.wav` | *(none extra)* | WAV file → one-way playback |
-| `--mic` | *(none extra)* | Mic → one-way (half-duplex) |
-| `--mic --full-duplex` | `--mic --full-duplex` | Mic → two-way (full-duplex) |
+| `--mic` | *(none extra)* | Mic → one-way (half-duplex) — **Bonus** |
+| `--mic --full-duplex` | `--mic --full-duplex` | Mic → two-way (full-duplex) — **Bonus** |
+
+---
+
+## Demo Order (Recommended)
+
+For the demonstration, show the features in this order:
+
+1. **WAV File Playback** (Tutorial 1) — demonstrates all core rubric items: SIP handshake, SDP negotiation, RTP streaming, RTCP reports, and graceful teardown
+2. **Microphone Input** (Tutorial 2) — bonus feature: real-time mic capture
+3. **Full-Duplex** (Tutorial 3) — bonus feature: two-way communication
 
 ---
 
@@ -198,4 +210,4 @@ python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-po
 | `Timeout waiting for 200 OK` | Callee isn't running, or your `--peer-port` doesn't match the callee's `--sip-port`. |
 | No sound plays | Make sure `pyaudio` is installed and your system has a working audio output device. |
 | Echo / feedback | Use headphones in full-duplex mode on a single machine. |
-| `Unknown codec` warning | Both sides must use the same `--codec` (`PCMU` or `L16`). |
+| `Unknown codec` warning | Both sides must use the same `--codec` (`L16` or `PCMU`). |

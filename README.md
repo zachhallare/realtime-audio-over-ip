@@ -10,12 +10,13 @@ A proof-of-concept peer-to-peer Voice over IP application implemented in Python 
 | **SDP** | [RFC 4566](https://tools.ietf.org/html/rfc4566) | Session descriptions with `v=`, `o=`, `s=`, `c=`, `t=`, `m=`, `a=rtpmap` fields |
 | **RTP** | [RFC 3550](https://tools.ietf.org/html/rfc3550) | 12-byte fixed header (`struct.pack`), sequence numbers, timestamps, SSRC, marker bit |
 | **RTCP** | [RFC 3550 §6.4](https://tools.ietf.org/html/rfc3550#section-6.4) | Sender Reports (SR, PT=200) with NTP timestamps, packet/octet counts |
-| **Codecs** | [RFC 3551](https://tools.ietf.org/html/rfc3551) | PCMU (G.711 µ-law, PT=0, 8kHz) and L16 (Linear 16-bit PCM, PT=11, 44.1kHz) |
+| **Codecs** | [RFC 3551](https://tools.ietf.org/html/rfc3551) | L16 (Linear 16-bit PCM, PT=11, 44.1kHz) and PCMU (G.711 µ-law, PT=0, 8kHz) |
 
 ## Architecture
 
 ```
 src/
+├── main.py            # Interactive CLI launcher — guided menu for all settings
 ├── client.py          # Main orchestrator — CLI, threading, call lifecycle
 ├── sip_handler.py     # SIP message construction & parsing (RFC 3261)
 ├── sdp_handler.py     # SDP body builder & parser (RFC 4566)
@@ -64,67 +65,101 @@ pip install -r requirements.txt
 
 ## Usage
 
-### Basic Call (WAV file → remote playback)
+There are **two ways** to run the application:
 
-Open **two terminals**. Start the callee first, then the caller:
+| Method | Best For | Command |
+|--------|----------|---------|
+| **Interactive CLI** (`main.py`) | Quick testing — guided menus, no memorizing flags | `python src/main.py` |
+| **Direct CLI** (`client.py`) | Demos & scripting — copy-paste one-liners | `python src/client.py --mode caller ...` |
+
+Both methods launch the exact same VoIP session under the hood.
+
+---
+
+### Option A: Interactive CLI (Recommended for Testing)
+
+Just run `main.py` — it walks you through every setting with defaults:
+
+```bash
+python src/main.py
+```
+
+You will be prompted for:
+1. **Role** — Caller or Callee
+2. **Network** — IP addresses and ports (smart defaults for localhost)
+3. **Codec** — L16 (default, CD quality) or PCMU
+4. **Audio source** — WAV file (auto-discovers files in `audio_files/`) or microphone
+
+Example session:
+```
+╔══════════════════════════════════════════════════════╗
+║      P2P VoIP Client — Interactive Launcher         ║
+╚══════════════════════════════════════════════════════╝
+
+─── Step 1: Role ───────────────────────────────────────
+  1) Caller  — initiates the call (sends audio)
+  2) Callee  — waits for the call (receives audio)
+
+  Choose role (1/2) [1]: 2
+
+─── Step 2: Network ────────────────────────────────────
+  Your IP address [127.0.0.1]:
+  Your SIP port [5061]:
+  ...
+```
+
+> **Tip:** Open two terminals, run `python src/main.py` in each. Choose Callee in the first, Caller in the second. Press Enter through the defaults for a localhost test.
+
+---
+
+### Option B: Direct CLI (Recommended for Demos)
+
+Pass all arguments on the command line. Useful for demos where you can copy-paste the commands.
+
+The default codec is **L16** (44.1kHz, 16-bit PCM, CD quality). You can optionally switch to PCMU by adding `--codec PCMU`.
 
 **Terminal 1 — Callee (listener):**
 ```bash
-python src/client.py --mode callee 
-    --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 
-    --peer-ip 127.0.0.1 --peer-port 5060 
-    --codec PCMU
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060
 ```
 
 **Terminal 2 — Caller (initiator):**
 ```bash
-python src/client.py --mode caller 
-    --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 
-    --peer-ip 127.0.0.1 --peer-port 5061 
-    --wav path/to/audio.wav --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --wav audio_files/audio.wav
 ```
 
-### Microphone Input (Bonus Feature)
+#### Microphone Input (Bonus Feature)
 
 Replace the WAV file with live microphone capture:
 
 ```bash
-python src/client.py --mode caller \
-    --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 \
-    --peer-ip 127.0.0.1 --peer-port 5061 \
-    --mic --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic
 ```
 
-### Full-Duplex (Bonus Feature)
+#### Full-Duplex (Bonus Feature)
 
 Both clients simultaneously capture mic audio and play received audio:
 
 **Terminal 1:**
 ```bash
-python src/client.py --mode callee \
-    --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 \
-    --peer-ip 127.0.0.1 --peer-port 5060 \
-    --mic --full-duplex --codec PCMU
+python src/client.py --mode callee --local-ip 127.0.0.1 --sip-port 5061 --rtp-port 5006 --peer-ip 127.0.0.1 --peer-port 5060 --mic --full-duplex
 ```
 
 **Terminal 2:**
 ```bash
-python src/client.py --mode caller \
-    --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 \
-    --peer-ip 127.0.0.1 --peer-port 5061 \
-    --mic --full-duplex --codec PCMU
+python src/client.py --mode caller --local-ip 127.0.0.1 --sip-port 5060 --rtp-port 5004 --peer-ip 127.0.0.1 --peer-port 5061 --mic --full-duplex
 ```
 
-### Using L16 Codec
+#### Using PCMU Codec
 
-Switch to L16 (16-bit PCM at 44.1kHz) for higher quality audio:
+Switch to PCMU (G.711 µ-law at 8kHz, telephone quality) if needed:
 
 ```bash
-# Both sides must use the same codec
---codec L16
+# Add this flag to both sides — they must match
+--codec PCMU
 ```
 
-### CLI Reference
+### CLI Reference (`client.py`)
 
 | Argument | Default | Description |
 |----------|---------|-------------|
@@ -135,7 +170,7 @@ Switch to L16 (16-bit PCM at 44.1kHz) for higher quality audio:
 | `--sip-port` | `5060` | Local SIP port |
 | `--rtp-port` | `5004` | Local RTP port (RTCP = RTP+1) |
 | `--wav` | `None` | WAV file to stream (caller mode) |
-| `--codec` | `PCMU` | `PCMU` (8kHz µ-law) or `L16` (44.1kHz PCM) |
+| `--codec` | `L16` | `L16` (44.1kHz PCM, CD quality) or `PCMU` (8kHz µ-law) |
 | `--mic` | `False` | Use microphone instead of WAV file |
 | `--full-duplex` | `False` | Enable bidirectional audio |
 
@@ -157,11 +192,11 @@ Switch to L16 (16-bit PCM at 44.1kHz) for higher quality audio:
 - Press `Ctrl+C` on either terminal during an active call
 - **Expected:** BYE sent, 200 OK received, all threads stop, sockets closed, "All resources released" message
 
-### 5. Microphone Input
+### 5. Microphone Input (Bonus)
 - Run caller with `--mic` flag
 - **Expected:** Live audio captured and played on callee side
 
-### 6. Full-Duplex
+### 6. Full-Duplex (Bonus)
 - Both sides use `--mic --full-duplex`
 - **Expected:** Bidirectional audio — both sides can speak and hear each other simultaneously
 
@@ -170,8 +205,8 @@ Switch to L16 (16-bit PCM at 44.1kHz) for higher quality audio:
 - **Expected:** Callee responds with 400 Bad Request; no crash on either side
 
 ### 8. Codec Switching
-- Run with `--codec L16` on both sides
-- **Expected:** Audio streams correctly at 44.1kHz with 16-bit PCM payloads
+- Run with `--codec PCMU` on both sides
+- **Expected:** Audio streams correctly at 8kHz with G.711 µ-law payloads
 
 ## Protocol Details
 
@@ -195,8 +230,8 @@ o=- 1234567890 1234567890 IN IP4 192.168.1.5
 s=VoIP Call
 c=IN IP4 192.168.1.5
 t=0 0
-m=audio 5004 RTP/AVP 0
-a=rtpmap:0 PCMU/8000
+m=audio 5004 RTP/AVP 11
+a=rtpmap:11 L16/44100
 a=sendrecv
 ```
 
@@ -216,7 +251,3 @@ Bytes 8-11: SSRC                 → random 32-bit identifier
 Header:  V=2, PT=200 (SR), Length=6
 Body:    SSRC, NTP timestamp (hi+lo), RTP timestamp, packet count, octet count
 ```
-
-## License
-
-This project is for educational purposes — a proof-of-concept demonstrating RFC protocol implementations.

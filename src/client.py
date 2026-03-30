@@ -884,9 +884,9 @@ def parse_args():
         help="Path to a .wav file to send as audio (caller mode)",
     )
     parser.add_argument(
-        "--codec", default="PCMU", choices=["PCMU", "L16", "pcmu", "l16"],
+        "--codec", default="L16", choices=["PCMU", "L16", "pcmu", "l16"],
         help="Audio codec: PCMU (G.711 µ-law, 8kHz) or L16 (Linear PCM, 44.1kHz). "
-             "Default: PCMU",
+             "Default: L16",
     )
 
     # Bonus features
